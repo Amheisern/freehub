@@ -1,6 +1,6 @@
 class ServicesController < ApplicationController
 
-  permit "admin or (manager of :organization)"
+  # permit "admin or (manager of :organization)"
   
   # GET /services
   # GET /services.xml
@@ -66,7 +66,7 @@ class ServicesController < ApplicationController
     @service.note = Note.new(params[:note]) if params[:note]
 
     respond_to do |format|
-      if @service.update_attributes(params[:service])
+      if @service.update(params[:service])
         flash[:notice] = 'Service was successfully updated.'
         format.html { redirect_to service_path(:id => @service) }
         format.xml  { head :ok }

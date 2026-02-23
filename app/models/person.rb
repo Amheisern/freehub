@@ -27,8 +27,8 @@
 class Person < ActiveRecord::Base
 
   belongs_to :organization
-  has_many :visits, :include => :note, :dependent => :destroy, :order => "arrived_at DESC"
-  has_many :services, :include => :note, :dependent => :destroy,  :order => "end_date DESC" do
+  has_many :visits, -> { includes(:note).order("arrived_at DESC") }, :dependent => :destroy
+  has_many :services, -> { includes(:note).order("end_date DESC") }, :dependent => :destroy do
     def last(service_type)
       self.detect { |service| service.service_type_id == ServiceType[service_type].id }
     end
@@ -56,34 +56,33 @@ class Person < ActiveRecord::Base
   before_save :titleize_name, :update_full_name, :titleize_address, :downcase_email
 
   acts_as_taggable
-  acts_as_paginated
-  chains_finders
+  # TODO: Replace with modern pagination (kaminari, pagy, etc.)
+  # acts_as_paginated
+  # chains_finders
 
-  named_scope :for_organization, lambda { |organization| {
-      :conditions => { :organization_id => organization },
-      :order => "full_name ASC"
-  } }
+  scope :for_organization, ->(organization) {
+    where(organization_id: organization).order("full_name ASC")
+  }
 
-  named_scope :after, lambda { |date| {
-      :conditions => [ "convert_tz(people.created_at,'+00:00','#{Time.zone.formatted_offset}') >= ?", date.to_date.to_time.utc ]
+  scope :after, ->(date) {
+    where("convert_tz(people.created_at,'+00:00','#{Time.zone.formatted_offset}') >= ?", date.to_date.to_time.utc)
+  }
 
-  } }
+  scope :before, ->(date) {
+    where("convert_tz(people.created_at,'+00:00','#{Time.zone.formatted_offset}') < ?", date.to_date.to_time.utc)
+  }
 
-  named_scope :before, lambda { |date| {
-      :conditions => [ "convert_tz(people.created_at,'+00:00','#{Time.zone.formatted_offset}') < ?", date.to_date.to_time.utc ]
-  } }
+  scope :matching_name, ->(name) {
+    where("LOWER(full_name) LIKE :name", { name: "%#{name.downcase}%" })
+  }
 
-  named_scope :matching_name, lambda { |name| {
-      :conditions => [ "LOWER(full_name) LIKE :name", { :name => "%#{name.downcase}%"} ]
-  } }
-  
-  named_scope :matching_email, lambda { |email| {
-      :conditions => [ "LOWER(email) LIKE :email", { :email => "%#{email.downcase}%"} ]
-  } }
-  
-  named_scope :is_staff, lambda { |is_staff| {
-      :conditions => [ "people.staff = ?", is_staff]
-  } }
+  scope :matching_email, ->(email) {
+    where("LOWER(email) LIKE :email", { email: "%#{email.downcase}%" })
+  }
+
+  scope :is_staff, ->(is_staff) {
+    where("people.staff = ?", is_staff)
+  }
 
   def initialize(params={})
     super

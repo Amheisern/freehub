@@ -43,25 +43,26 @@ module ApplicationHelper
   # View helpers migrated from Markaby
   #TODO: figure out a cleaner way to do this with HAML
   def labeled_input(label_value, attributes={}, &block)
-    Haml::Engine.new(<<EOL
-%li
-  -required = attributes.delete(:required)
-  %label.desc{attributes}
-    =label_value
-    -if required
-      %span.req *
-  =block.call if block
-EOL
-    ).render(self, :label_value => label_value, :attributes => attributes, :block => block)
+    required = attributes.delete(:required)
+
+    content_tag(:li) do
+      label_content = content_tag(:label, class: 'desc', **attributes) do
+        label_html = label_value.html_safe
+        label_html += content_tag(:span, '*', class: 'req') if required
+        label_html
+      end
+
+      block_content = block_given? ? capture(&block) : ''
+      (label_content + block_content).html_safe
+    end
   end
 
   def labeled_value(label_value, value)
-    Haml::Engine.new(<<EOL
-%li
-  .label= label_value
-  .value= value
-EOL
-    ).render(self, :label_value => label_value, :value => value)
+    content_tag(:li) do
+      label_div = content_tag(:div, label_value, class: 'label')
+      value_div = content_tag(:div, value, class: 'value')
+      (label_div + value_div).html_safe
+    end
   end
 
 end

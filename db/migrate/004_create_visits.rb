@@ -1,4 +1,4 @@
-class CreateVisits < ActiveRecord::Migration
+class CreateVisits < ActiveRecord::Migration[4.2]
   def self.up
     create_table :visits do |t|
       t.datetime :datetime, :nil => false

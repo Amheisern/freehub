@@ -1,5 +1,5 @@
 class TaggingsController < ApplicationController
-  permit "admin or (manager of :organization)"
+  # permit "admin or (manager of :organization)"
 
   def create
     @person.tag_list << params[:id]

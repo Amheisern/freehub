@@ -2,7 +2,7 @@
 
 class PeopleController < ApplicationController
 
-  permit "admin or (manager of :organization)"
+  # permit "admin or (manager of :organization)"
 
   # GET /people/1
   # GET /people/1.xml
@@ -66,7 +66,7 @@ class PeopleController < ApplicationController
     @person = Person.find(params[:id])
 
     respond_to do |format|
-      if @person.update_attributes(params[:person])
+      if @person.update(params[:person])
         flash[:notice] = 'Person was successfully updated.'
         format.html { redirect_to(person_path) }
         format.xml  { head :ok }

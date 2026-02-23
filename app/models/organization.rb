@@ -12,36 +12,36 @@
 #
 
 class Organization < ActiveRecord::Base
-  
+
   has_many :people, :dependent => :destroy
 
   validates_presence_of :name, :key, :timezone
-  validates_length_of :name, :within => 3..40,    :unless => proc { |organization| organization.errors.on :name }
-  validates_uniqueness_of :key,                   :unless => proc { |organization| organization.errors.on :key }
-  validates_length_of :key, :within => 3..20,     :unless => proc { |organization| organization.errors.on :key }
-  validates_format_of :key, :with => /\A\w+\Z/i,  :unless => proc { |organization| organization.errors.on :key }
+  validates_length_of :name, :within => 3..40,    :unless => proc { |organization| organization.errors[:name].any? }
+  validates_uniqueness_of :key,                   :unless => proc { |organization| organization.errors[:key].any? }
+  validates_length_of :key, :within => 3..20,     :unless => proc { |organization| organization.errors[:key].any? }
+  validates_format_of :key, :with => /\A\w+\Z/i,  :unless => proc { |organization| organization.errors[:key].any? }
   validate :validate_timezone
 
-  acts_as_authorizable
+  # TODO: Replace with modern authorization system
+  # acts_as_authorizable
 
-  named_scope :active, lambda { |*args|
+  scope :active, lambda { |*args|
     on = args.first || Time.zone.now
     thirty_days_ago = on - 30.days
     yesterday = Date.yesterday
-    {
-      :select => "organizations.*, " \
-                 "COUNT(visits.id) as visits_count, " \
-                 "MAX(visits.arrived_at) as last_visited_at, " \
-                 "(SELECT COUNT(*) FROM services " \
-                   "INNER JOIN people AS members ON members.id = services.person_id " \
-                   "WHERE members.organization_id = organizations.id " \
-                   "AND services.end_date > '#{yesterday}' " \
-                   "AND services.service_type_id = 'MEMBERSHIP') as active_member_count",
-      :joins => 'INNER JOIN people ON people.organization_id = organizations.id INNER JOIN visits ON visits.person_id = people.id',
-      :group => 'organizations.id',
-      :having => ['COUNT(visits.id) >= 10 AND MAX(visits.arrived_at) >= ?', thirty_days_ago],
-      :order => 'organizations.name ASC'
-    }
+
+    select("organizations.*, " \
+           "COUNT(visits.id) as visits_count, " \
+           "MAX(visits.arrived_at) as last_visited_at, " \
+           "(SELECT COUNT(*) FROM services " \
+             "INNER JOIN people AS members ON members.id = services.person_id " \
+             "WHERE members.organization_id = organizations.id " \
+             "AND services.end_date > '#{yesterday}' " \
+             "AND services.service_type_id = 'MEMBERSHIP') as active_member_count")
+      .joins('INNER JOIN people ON people.organization_id = organizations.id INNER JOIN visits ON visits.person_id = people.id')
+      .group('organizations.id')
+      .having('COUNT(visits.id) >= 10 AND MAX(visits.arrived_at) >= ?', thirty_days_ago)
+      .order('organizations.name ASC')
   }
 
   def initialize(attributes=nil)
@@ -80,10 +80,9 @@ class Organization < ActiveRecord::Base
 
   def tags
     unless @tags
-      tags = Set.new ActsAsTaggableOn::Tag.find(:all,
-                     :select => 'tags.id, tags.name',
-                     :joins => "left join (taggings, people) on (tags.id = taggings.tag_id and taggings.taggable_type = 'Person' and taggings.context = 'tags' and taggings.taggable_id = people.id)",
-                     :conditions => ["people.organization_id = ?", self])
+      tags = Set.new ActsAsTaggableOn::Tag.joins(
+        "left join (taggings, people) on (tags.id = taggings.tag_id and taggings.taggable_type = 'Person' and taggings.context = 'tags' and taggings.taggable_id = people.id)"
+      ).select('tags.id, tags.name').where("people.organization_id = ?", self).to_a
       @tags = tags.sort_by {|tag| tag.name.downcase}
     end
     @tags

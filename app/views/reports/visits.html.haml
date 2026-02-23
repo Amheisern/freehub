@@ -31,7 +31,7 @@
           %th Datetime
           %th Note
         -for visit in @visits
-          %tr{:class => cycle('odd','even')}
+          %tr{:class => ''}
             %td{:style => 'width:200px;'}
               =link_to(visit.person.full_name, person_path(:id => visit.person))
             %td

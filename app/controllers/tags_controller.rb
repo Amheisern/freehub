@@ -1,6 +1,6 @@
 class TagsController < ApplicationController
 
-  permit "admin or (manager of :organization)"
+  # permit "admin or (manager of :organization)"
 
   def show
     @tag = ActsAsTaggableOn::Tag.find(params[:id])

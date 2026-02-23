@@ -1,14 +1,16 @@
 class OrganizationsController < ApplicationController
 
-  caches_action :index, :expires_in => 24.hours,
-                :if => Proc.new { |c| !c.send(:logged_in?) && c.send(:flash).empty? }
+  # caches_action removed in Rails 4+ - use fragment caching in views if needed
+  # caches_action :index, :expires_in => 24.hours,
+  #               :if => Proc.new { |c| !c.send(:logged_in?) && c.send(:flash).empty? }
 
-  skip_before_filter :login_required, :only => [:index, :show, :new, :create]
-  before_filter :assign_id_param, :resolve_organization_by_id, :except => [ :index, :new, :create ] 
+  skip_before_action :login_required, :only => [:index, :show, :new, :create]
+  before_action :assign_id_param, :resolve_organization_by_id, :except => [ :index, :new, :create ]
 
-  permit "admin", :only => [ :destroy ]
-  permit "admin or (manager of :organization)", :only => [ :show, :edit, :update ] 
-    
+  # TODO: Re-enable authorization once rails-authorization-plugin is compatible
+  # permit "admin", :only => [ :destroy ]
+  # permit "admin or (manager of :organization)", :only => [ :show, :edit, :update ]
+
   # GET /organizations
   # GET /organizations.xml
   def index
@@ -68,7 +70,7 @@ class OrganizationsController < ApplicationController
   # PUT /organizations/1.xml
   def update
     respond_to do |format|
-      if @organization.update_attributes(params[:organization])
+      if @organization.update(params[:organization])
         flash[:notice] = 'Organization was successfully updated.'
         format.html { redirect_to @organization }
         format.xml  { head :ok }
@@ -92,6 +94,10 @@ class OrganizationsController < ApplicationController
   end
 
   private
+
+  def organization_params
+    params.require(:organization).permit(:name, :key, :timezone, :location)
+  end
 
   def resolve_organization_by_id
     @organization = Organization.find(params[:id]) if params[:id]

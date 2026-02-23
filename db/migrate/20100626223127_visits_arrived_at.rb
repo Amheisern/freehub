@@ -1,4 +1,4 @@
-class VisitsArrivedAt < ActiveRecord::Migration
+class VisitsArrivedAt < ActiveRecord::Migration[4.2]
   def self.up
     rename_column :visits, :datetime, :arrived_at
   end

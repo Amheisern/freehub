@@ -15,31 +15,30 @@
 #
 
 class Visit < ActiveRecord::Base
-  
+
   belongs_to :person
   has_one :note, :as => :notable, :dependent => :destroy
   has_userstamps
 
   validates_presence_of :person_id, :arrived_at
 
-  acts_as_paginated
-  chains_finders
+  # TODO: Replace with modern pagination (kaminari, pagy, etc.)
+  # acts_as_paginated
+  # chains_finders
 
   before_save :remove_empty_note, :record_staff_status, :record_member_status
 
-  named_scope :for_organization, lambda { |organization| {
-      :conditions => [ "people.organization_id = ?", organization ],
-      :include => [ :person, :note ],
-      :order => 'arrived_at DESC'
-  } }
+  scope :for_organization, ->(organization) {
+    joins(:person).includes(:person, :note).where("people.organization_id = ?", organization).order('arrived_at DESC')
+  }
 
-  named_scope :after, lambda { |date| {
-      :conditions => [ "convert_tz(visits.arrived_at,'+00:00','#{Time.zone.formatted_offset}') >= ?", date.to_date.to_time.utc ]
-  } }
+  scope :after, ->(date) {
+    where("convert_tz(visits.arrived_at,'+00:00','#{Time.zone.formatted_offset}') >= ?", date.to_date.to_time.utc)
+  }
 
-  named_scope :before, lambda { |date| {
-      :conditions => [ "convert_tz(visits.arrived_at,'+00:00','#{Time.zone.formatted_offset}') < ?", date.to_date.to_time.utc ]
-  } }
+  scope :before, ->(date) {
+    where("convert_tz(visits.arrived_at,'+00:00','#{Time.zone.formatted_offset}') < ?", date.to_date.to_time.utc)
+  }
 
   def initialize(params={})
     super

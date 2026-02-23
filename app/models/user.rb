@@ -21,16 +21,16 @@ require 'digest/sha1'
 class User < ActiveRecord::Base
 
   belongs_to :organization
-  
+
   # Authenticated user
   cattr_accessor :current_user
 
-  # Authorization plugin
-  acts_as_authorized_user
-  
-  def accepts_role?(role, user)
-    'owner' == role && self == user
-  end
+  # Authorization plugin - TODO: Replace with modern authorization system
+  # acts_as_authorized_user
+
+  # def accepts_role?(role, user)
+  #   'owner' == role && self == user
+  # end
 
   # Virtual attribute for the unencrypted password
   attr_accessor :password
@@ -40,22 +40,23 @@ class User < ActiveRecord::Base
   validates_presence_of     :password_confirmation,      :if => :password_required?
   validates_length_of       :password, :within => 4..40, :if => :password_required?
   validates_confirmation_of :password,                   :if => :password_required?
-  validates_length_of       :login,    :within => 3..40,  :unless => proc { |user| user.errors.on :login }
-  validates_length_of       :email,    :within => 3..100, :unless => proc { |user| user.errors.on :email }
-  validates_email_format_of :email, :check_mx=> true, :unless => proc { |user| user.errors.on :email }
+  validates_length_of       :login,    :within => 3..40,  :unless => proc { |user| user.errors[:login].any? }
+  validates_length_of       :email,    :within => 3..100, :unless => proc { |user| user.errors[:email].any? }
+  validates_email_format_of :email, :check_mx=> true, :unless => proc { |user| user.errors[:email].any? }
   validates_uniqueness_of   :login, :email, :case_sensitive => false
   before_save :encrypt_password
-  before_create :make_activation_code 
+  before_create :make_activation_code
   # prevents a user from submitting a crafted form that bypasses activation
   # anything else you want your user to change should be added here.
-  attr_accessible :name, :login, :email, :password, :password_confirmation
+  # attr_accessible removed in Rails 4+ - use strong_parameters in controllers instead
+  # attr_accessible :name, :login, :email, :password, :password_confirmation
 
   # Activates the user in the database.
   def activate
     @activated = true
     self.activated_at = Time.zone.now
     self.activation_code = nil
-    save(false)
+    save(validate: false)
   end
 
   def active?
@@ -71,12 +72,12 @@ class User < ActiveRecord::Base
   def create_reset_code
     @forgotten_password = true
     self.reset_code = Digest::SHA1.hexdigest( Time.now.to_s.split(//).sort_by {rand}.join )
-    save(false)
+    save(validate: false)
   end
 
   def reset_password(attributes)
-    if update_attributes(attributes)
-      update_attribute :reset_code, nil
+    if update(attributes)
+      update_column :reset_code, nil
       @reset_password = true
     else
       false
@@ -90,11 +91,11 @@ class User < ActiveRecord::Base
 
   def recently_reset_password?
     @reset_password
-  end 
+  end
 
   # Authenticates a user by their login name and unencrypted password.  Returns the user or nil.
   def self.authenticate(login, password)
-    u = find :first, :conditions => ['login = ? and activated_at IS NOT NULL', login] # need to get the salt
+    u = where('login = ? and activated_at IS NOT NULL', login).first # need to get the salt
     u && u.authenticated?(password) ? u : nil
   end
 
@@ -113,7 +114,7 @@ class User < ActiveRecord::Base
   end
 
   def remember_token?
-    remember_token_expires_at && Time.now.utc < remember_token_expires_at 
+    remember_token_expires_at && Time.now.utc < remember_token_expires_at
   end
 
   # These create and unset the fields required for remembering users between browser closes
@@ -128,13 +129,13 @@ class User < ActiveRecord::Base
   def remember_me_until(time)
     self.remember_token_expires_at = time
     self.remember_token            = encrypt("#{email}--#{remember_token_expires_at}")
-    save(false)
+    save(validate: false)
   end
 
   def forget_me
     self.remember_token_expires_at = nil
     self.remember_token            = nil
-    save(false)
+    save(validate: false)
   end
 
   def organization
@@ -142,20 +143,20 @@ class User < ActiveRecord::Base
   end
 
   protected
-    # before filter 
+    # before filter
     def encrypt_password
       return if password.blank?
       self.salt = Digest::SHA1.hexdigest("--#{Time.now.to_s}--#{login}--") if new_record?
       self.crypted_password = encrypt(password)
     end
-      
+
     def password_required?
       crypted_password.blank? || !password.blank? || reset_code
     end
-    
+
     def make_activation_code
 
       self.activation_code = Digest::SHA1.hexdigest( Time.now.to_s.split(//).sort_by {rand}.join )
     end
-    
+
 end

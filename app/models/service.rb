@@ -16,34 +16,32 @@
 #
 
 class Service < ActiveRecord::Base
-  
+
   belongs_to :person
   has_one :note, :as => :notable, :dependent => :destroy
   has_userstamps
 
   validates_presence_of :person_id, :service_type_id
-  
-  acts_as_paginated
-  chains_finders
 
-  before_validation :remove_empty_note
+  # TODO: Replace with modern pagination (kaminari, pagy, etc.)
+  # acts_as_paginated
+  # chains_finders
 
-  named_scope :for_organization, lambda { |organization| {
-      :conditions => [ "people.organization_id = ?", organization ],
-      :include => [ :person, :note ]
-  } }
+  scope :for_organization, ->(organization) {
+    joins(:person).includes(:person, :note).where("people.organization_id = ?", organization)
+  }
 
-  named_scope :end_after, lambda { |date| {
-      :conditions => [ "services.end_date > ?", date ]
-  } }
+  scope :end_after, ->(date) {
+    where("services.end_date > ?", date)
+  }
 
-  named_scope :end_before, lambda { |date| {
-      :conditions => [ "services.end_date < ?", date ]
-  } }
+  scope :end_before, ->(date) {
+    where("services.end_date < ?", date)
+  }
 
-  named_scope :for_service_types, lambda { |service_types| {
-      :conditions => [ "services.service_type_id IN (?)", service_types ]
-  } }
+  scope :for_service_types, ->(service_types) {
+    where("services.service_type_id IN (?)", service_types)
+  }
 
   def initialize(params={})
     super
@@ -66,7 +64,7 @@ class Service < ActiveRecord::Base
   def self.csv_header
     CSV.generate_line(CSV_FIELDS[:person] + CSV_FIELDS[:self])
   end
-  
+
   def to_csv
     values = person.attributes.values_at(*CSV_FIELDS[:person])
     values << service_type_id

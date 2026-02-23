@@ -38,7 +38,7 @@
           %th Volunteered
           %th Note
         -for service in @services
-          %tr{:class => cycle('odd','even')}
+          %tr{:class => ''}
             %td{:style => 'width:200px;'}
               =link_to(service.person.full_name, person_path(:id => service.person))
             %td{:style => 'width:100px;'}

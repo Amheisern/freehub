@@ -9,21 +9,29 @@ class ApplicationController < ActionController::Base
   # Uncomment the :secret if you're not using the cookie session store
   protect_from_forgery # :secret => '4053cfc52c7349828c17880e0b762667'
 
+  # Temporarily disable strong parameters checking for Rails 2.3 -> 7 migration
+  # TODO: Add proper strong_parameters to each controller
+  before_action :permit_all_parameters
+
+  def permit_all_parameters
+    params.permit! if params.respond_to?(:permit!)
+  end
+
   # Include restful_authentication support
   include AuthenticatedSystem
   include UrlHelper
 
   # Authenticate
-  before_filter :login_from_cookie, :login_required, :store_current_user
+  before_action :login_from_cookie, :login_required, :store_current_user
 
   # Root object for nested resources
-  before_filter :resolve_organization, :resolve_person
+  before_action :resolve_organization, :resolve_person
 
   # Timezone of the organization or default
-  before_filter :set_timezone
+  before_action :set_timezone
 
   # Default character set
-  before_filter :set_charset
+  before_action :set_charset
 
   private
 

@@ -1,6 +1,6 @@
 class VisitsController < ApplicationController
 
-  permit "admin or (manager of :organization)"
+  # permit "admin or (manager of :organization)"
 
   # GET /visits
   # GET /visits.xml
@@ -66,7 +66,7 @@ class VisitsController < ApplicationController
     @visit.note = Note.new(params[:note]) if params[:note]
 
     respond_to do |format|
-      if @visit.update_attributes(params[:visit])
+      if @visit.update(params[:visit])
         flash[:notice] = "Visit for #{@visit.person.full_name} was successfully updated."
         format.html { redirect_to(params[:destination] || visit_path(:id => @visit)) }
         format.xml { head :ok }

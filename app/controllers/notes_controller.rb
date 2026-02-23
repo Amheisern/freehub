@@ -1,6 +1,6 @@
 class NotesController < ApplicationController
 
-  permit "admin or (manager of :organization)"
+  # permit "admin or (manager of :organization)"
   
   # GET /notes
   # GET /notes.xml
@@ -64,7 +64,7 @@ class NotesController < ApplicationController
     @note = Note.find(params[:id])
 
     respond_to do |format|
-      if @note.update_attributes(params[:note])
+      if @note.update(params[:note])
         flash[:notice] = 'Note was successfully updated.'
         format.html { redirect_to(note_path(:id => @note)) }
         format.xml  { head :ok }

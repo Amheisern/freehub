@@ -32,7 +32,7 @@
           %th Patrons
           %th Total
         -for week in @report.weeks
-          %tr{:class => cycle('odd','even')}
+          %tr{:class => ''}
             %td
               = date_short(week.start)
             %td
@@ -58,7 +58,7 @@
         -for day in @report.days
           -if day.total == 0
             -next
-          %tr{:class => cycle('odd','even')}
+          %tr{:class => ''}
             %td
               =link_to date_long(day.date), day_visits_path(day.date)
             %td

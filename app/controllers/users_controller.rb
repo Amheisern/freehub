@@ -1,10 +1,10 @@
 class UsersController < ApplicationController
 
-  before_filter :resolve_user_by_id
-  skip_before_filter :login_from_cookie, :login_required, :only => [:new, :create, :activate, :reset, :forgot]
+  before_action :resolve_user_by_id
+  skip_before_action :login_from_cookie, :login_required, :only => [:new, :create, :activate, :reset, :forgot]
 
-  permit "admin", :only => [:index]
-  permit "admin or (owner of :user)", :only => [:edit, :update, :destroy]
+  # permit "admin", :only => [:index]
+  # permit "admin or (owner of :user)", :only => [:edit, :update, :destroy]
   
   # render new.rhtml
   def new
@@ -110,7 +110,7 @@ class UsersController < ApplicationController
     @user = User.find(params[:id])
 
     respond_to do |format|
-      if @user.update_attributes(params[:user])
+      if @user.update(params[:user])
         flash[:notice] = 'User was successfully updated.'
         format.html { redirect_to(@user) }
         format.xml  { head :ok }

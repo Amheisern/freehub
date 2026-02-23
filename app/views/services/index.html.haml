@@ -16,7 +16,7 @@
       %th Note
       %th{:colspan => 3}
     -for service in @services
-      %tr{:class => cycle('odd','even')}
+      %tr{:class => ''}
         %td= service.service_type.name
         %td= service.start_date
         %td= service.end_date

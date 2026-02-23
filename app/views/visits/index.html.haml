@@ -13,7 +13,7 @@
       %th Note
       %th{:colspan => 3}
     -for visit in @visits
-      %tr{:class => cycle('odd','even')}
+      %tr{:class => ''}
         %td #{time_ago_in_words(visit.arrived_at)} ago
         %td= datetime_long(visit.arrived_at)
         %td= visit.volunteer?

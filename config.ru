@@ -1,6 +1,5 @@
-# Rack configuration for Rails 2.3
-require File.dirname(__FILE__) + '/config/environment'
+# Rack configuration
+require_relative 'config/environment'
 
-use Rails::Rack::LogTailer
-use Rails::Rack::Static
-run ActionController::Dispatcher.new
+run Rails.application
+Rails.application.load_server

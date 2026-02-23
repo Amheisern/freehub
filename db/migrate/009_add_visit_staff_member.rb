@@ -1,4 +1,4 @@
-class AddVisitStaffMember < ActiveRecord::Migration
+class AddVisitStaffMember < ActiveRecord::Migration[4.2]
   def self.up
     add_column :visits, :staff, :boolean
     add_column :visits, :member, :boolean
